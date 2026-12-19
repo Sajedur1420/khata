@@ -10,10 +10,10 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f6f8fb;--ink:#1b2a41;--rule:#cfdaea;--red:#b8322a;--mute:#5d6b82;--card:#fff;--ok:#1f6f4a;
+:root{--paper:#f6f8fb;--ink:#1b2a41;--rule:#cfdaea;--red:#b8322a;--mute:#5d6b82;--card:#fff;--ok:#1f6f4a;--warn:#b7791f;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#141b26;--ink:#e6ecf5;--rule:#2b3a52;--red:#ef7b72;--mute:#93a1b8;--card:#1b2433;--ok:#6fcf9f;color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#141b26;--ink:#e6ecf5;--rule:#2b3a52;--red:#ef7b72;--mute:#93a1b8;--card:#1b2433;--ok:#6fcf9f;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#141b26;--ink:#e6ecf5;--rule:#2b3a52;--red:#ef7b72;--mute:#93a1b8;--card:#1b2433;--ok:#6fcf9f;--warn:#e8b45a;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#141b26;--ink:#e6ecf5;--rule:#2b3a52;--red:#ef7b72;--mute:#93a1b8;--card:#1b2433;--ok:#6fcf9f;--warn:#e8b45a;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;line-height:1.6}
@@ -25,10 +25,18 @@ input,select,button{font:inherit;color:var(--ink);background:var(--card);border:
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 button{cursor:pointer}
 .add{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .sum div{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
 .sum small{color:var(--mute);display:block}
-.sum b{font-size:1.5rem}
+.sum b{font-size:1.4rem}
+.pos{color:var(--ok)}.neg{color:var(--red)}
+.bud{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;margin-bottom:16px}
+.bud .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bud input{width:130px}
+.pb{height:10px;background:var(--rule);border-radius:5px;overflow:hidden;margin:10px 0 4px}
+.pb i{display:block;height:100%;background:var(--ok);width:0}
+.pb.w i{background:var(--warn)}.pb.o i{background:var(--red)}
+#bmsg{margin:0}#bmsg.w{color:var(--warn);font-weight:600}#bmsg.o{color:var(--red);font-weight:600}
 form{display:grid;grid-template-columns:1fr 130px;gap:8px;margin-bottom:8px}
 form .full{grid-column:1/-1}
 .book{background:var(--card);border:1px solid var(--rule);border-left:3px double var(--red);border-radius:6px;margin-top:16px;
@@ -36,9 +44,11 @@ background-image:repeating-linear-gradient(transparent 0 43px,var(--rule) 43px 4
 .row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;min-height:44px;padding:0 12px 0 16px}
 .row .c{color:var(--mute);font-size:.85rem}
 .row .a{font-weight:600;text-align:right}
+.row .a.in{color:var(--ok)}
 .row button{border:0;background:none;color:var(--mute);padding:4px 8px}
 .empty{padding:11px 16px;color:var(--mute)}
 .tot{display:flex;justify-content:space-between;padding:10px 16px;border-top:2px solid var(--ink);font-weight:700;background:var(--card)}
+.tot+.tot{border-top:1px solid var(--rule)}
 h2{font-size:1.05rem;margin:22px 0 6px}
 .cat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--rule)}
 #theme{margin-left:auto}
@@ -46,59 +56,97 @@ h2{font-size:1.05rem;margin:22px 0 6px}
 </head>
 <body>
 <main>
-<div class="bar"><div><h1>দৈনিক খরচের খাতা</h1><p class="sub">রোজ কী কী খরচ হলো, এখানে লিখে রাখুন।</p></div><button id="theme" type="button" aria-label="থিম বদলান">◐</button></div>
+<div class="bar"><div><h1>দৈনিক খরচের খাতা</h1><p class="sub">আয়-খরচ লিখে রাখুন, মাসের হিসাব নিজে থেকেই মিলে যাবে।</p></div><button id="theme" type="button" aria-label="থিম বদলান">◐</button></div>
 
 <div class="bar"><label for="d">তারিখ</label><input type="date" id="d"><button type="button" id="today">আজ</button></div>
 
-<div class="sum"><div><small>এই দিনের খরচ</small><b id="sd">৳0</b></div><div><small>এই মাসের মোট খরচ</small><b id="sm">৳0</b></div></div>
+<div class="sum">
+<div><small>এই দিনের খরচ</small><b id="sd">৳0</b></div>
+<div><small>এই মাসের খরচ</small><b id="sm">৳0</b></div>
+<div><small>এই মাসের আয়</small><b id="si" class="pos">৳0</b></div>
+<div><small>এই মাসের ব্যালেন্স</small><b id="sb">৳0</b></div>
+</div>
+
+<div class="bud">
+<div class="top"><label for="bud">মাসের বাজেট (৳)</label><input id="bud" type="number" min="0" step="1" inputmode="numeric" placeholder="যেমন: 15000"><button type="button" id="bset">ঠিক করুন</button></div>
+<div class="pb" id="pb"><i id="pbi"></i></div>
+<p id="bmsg">বাজেট ঠিক করলে এখানে কত খরচ হলো দেখাবে।</p>
+</div>
 
 <form id="f">
+<select id="type" class="full" aria-label="আয় না খরচ"><option value="out">খরচ</option><option value="in">আয়</option></select>
 <input class="full" id="desc" placeholder="কীসের খরচ? (যেমন: বাজার, রিকশা ভাড়া)" required maxlength="80" aria-label="বিবরণ">
-<select id="cat" aria-label="ধরন"><option>বাজার</option><option>যাতায়াত</option><option>খাবার</option><option>বিল</option><option>চিকিৎসা</option><option>শিক্ষা</option><option>অন্যান্য</option></select>
+<select id="cat" aria-label="ধরন"></select>
 <input id="amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="টাকা" required aria-label="টাকার পরিমাণ">
-<button class="add full" type="submit">খাতায় লিখুন</button>
+<button class="add full" type="submit" id="sub">খাতায় লিখুন</button>
 </form>
 
 <div class="book" id="book"></div>
 
-<h2>এই মাসের হিসাব, ধরন অনুযায়ী</h2>
+<h2>এই মাসের খরচ, ধরন অনুযায়ী</h2>
 <div id="cats"></div>
 </main>
 <script>
 (function(){
-var KEY="doinik-khata-v1",data=[];
+var KEY="doinik-khata-v1",BK="doinik-khata-budget-v1",data=[],budget=0;
 try{data=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){data=[]}
+try{budget=parseFloat(localStorage.getItem(BK))||0}catch(e){budget=0}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 var $=function(i){return document.getElementById(i)};
+var OUT=["বাজার","যাতায়াত","খাবার","বিল","চিকিৎসা","শিক্ষা","অন্যান্য"],IN=["বেতন","ব্যবসা","উপহার","অন্যান্য আয়"];
 function iso(d){var z=d.getTimezoneOffset()*60000;return new Date(d-z).toISOString().slice(0,10)}
-function fmt(n){return "৳"+(Math.round(n*100)/100).toLocaleString("bn-BD")}
+function fmt(n){var s=n<0?"−":"";return s+"৳"+Math.abs(Math.round(n*100)/100).toLocaleString("bn-BD")}
+function bn(n){return n.toLocaleString("bn-BD")}
 function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function isIn(x){return x.type==="in"}
+function sum(a){return a.reduce(function(s,x){return s+x.amt},0)}
 $("d").value=iso(new Date());
+if(budget)$("bud").value=budget;
+function fillCats(){
+  var t=$("type").value,l=t==="in"?IN:OUT;
+  $("cat").innerHTML=l.map(function(c){return "<option>"+c+"</option>"}).join("");
+  $("desc").placeholder=t==="in"?"কীসের আয়? (যেমন: বেতন, বিক্রি)":"কীসের খরচ? (যেমন: বাজার, রিকশা ভাড়া)";
+}
 function render(){
   var day=$("d").value,mon=day.slice(0,7);
   var rows=data.filter(function(x){return x.date===day});
-  var dt=rows.reduce(function(s,x){return s+x.amt},0);
-  var mrows=data.filter(function(x){return x.date.slice(0,7)===mon});
-  var mt=mrows.reduce(function(s,x){return s+x.amt},0);
-  $("sd").textContent=fmt(dt);$("sm").textContent=fmt(mt);
+  var dOut=sum(rows.filter(function(x){return !isIn(x)})),dIn=sum(rows.filter(isIn));
+  var m=data.filter(function(x){return x.date.slice(0,7)===mon});
+  var mOut=sum(m.filter(function(x){return !isIn(x)})),mIn=sum(m.filter(isIn)),bal=mIn-mOut;
+  $("sd").textContent=fmt(dOut);$("sm").textContent=fmt(mOut);$("si").textContent=fmt(mIn);
+  $("sb").textContent=fmt(bal);$("sb").className=bal<0?"neg":(bal>0?"pos":"");
+  var pb=$("pb"),msg=$("bmsg");pb.className="pb";msg.className="";
+  if(budget>0){
+    var p=mOut/budget*100;$("pbi").style.width=Math.min(p,100)+"%";
+    if(p>100){pb.className="pb o";msg.className="o";msg.textContent="সাবধান! বাজেট "+fmt(mOut-budget)+" ছাড়িয়ে গেছে। (বাজেট "+fmt(budget)+")"}
+    else if(p>=80){pb.className="pb w";msg.className="w";msg.textContent="বাজেটের "+bn(Math.round(p))+"% খরচ হয়ে গেছে, আর "+fmt(budget-mOut)+" বাকি।"}
+    else{msg.textContent="বাজেট "+fmt(budget)+"-এর মধ্যে "+fmt(mOut)+" খরচ হয়েছে, আর "+fmt(budget-mOut)+" বাকি।"}
+  }else{$("pbi").style.width="0";msg.textContent="বাজেট ঠিক করলে এখানে কত খরচ হলো দেখাবে।"}
   var h="";
-  if(!rows.length)h='<div class="empty">এই দিনে এখনও কিছু লেখা হয়নি। ওপরের ঘরে প্রথম খরচটি লিখুন।</div>';
-  rows.forEach(function(x){h+='<div class="row"><span>'+esc(x.desc)+' <span class="c">'+esc(x.cat)+'</span></span><span class="a">'+fmt(x.amt)+'</span><button type="button" data-id="'+x.id+'" aria-label="মুছুন">✕</button></div>'});
-  h+='<div class="tot"><span>দিনের মোট</span><span>'+fmt(dt)+'</span></div>';
+  if(!rows.length)h='<div class="empty">এই দিনে এখনও কিছু লেখা হয়নি। ওপরের ঘরে প্রথম হিসাবটি লিখুন।</div>';
+  rows.forEach(function(x){var i=isIn(x);h+='<div class="row"><span>'+esc(x.desc)+' <span class="c">'+esc(x.cat)+'</span></span><span class="a'+(i?' in':'')+'">'+(i?"+":"")+fmt(x.amt)+'</span><button type="button" data-id="'+x.id+'" aria-label="মুছুন">✕</button></div>'});
+  h+='<div class="tot"><span>দিনের মোট খরচ</span><span>'+fmt(dOut)+'</span></div>';
+  if(dIn>0)h+='<div class="tot"><span>দিনের মোট আয়</span><span class="pos">'+fmt(dIn)+'</span></div>';
   $("book").innerHTML=h;
-  var by={};mrows.forEach(function(x){by[x.cat]=(by[x.cat]||0)+x.amt});
+  var by={};m.filter(function(x){return !isIn(x)}).forEach(function(x){by[x.cat]=(by[x.cat]||0)+x.amt});
   var c="";Object.keys(by).sort(function(a,b){return by[b]-by[a]}).forEach(function(k){c+='<div class="cat"><span>'+esc(k)+'</span><b>'+fmt(by[k])+'</b></div>'});
   $("cats").innerHTML=c||'<div class="empty" style="padding-left:0">এই মাসে এখনও কোনো খরচ নেই।</div>';
 }
+$("type").addEventListener("change",fillCats);
 $("f").addEventListener("submit",function(e){
   e.preventDefault();
   var a=parseFloat($("amt").value);if(!(a>=0))return;
-  data.push({id:Date.now()+Math.random().toString(36).slice(2,6),date:$("d").value,desc:$("desc").value.trim(),cat:$("cat").value,amt:a});
+  data.push({id:Date.now()+Math.random().toString(36).slice(2,6),date:$("d").value,type:$("type").value,desc:$("desc").value.trim(),cat:$("cat").value,amt:a});
   save();$("desc").value="";$("amt").value="";$("desc").focus();render();
 });
 $("book").addEventListener("click",function(e){
   var id=e.target.getAttribute&&e.target.getAttribute("data-id");if(!id)return;
   data=data.filter(function(x){return x.id!==id});save();render();
+});
+$("bset").addEventListener("click",function(){
+  budget=Math.max(0,parseFloat($("bud").value)||0);
+  try{localStorage.setItem(BK,String(budget))}catch(e){}
+  render();
 });
 $("d").addEventListener("change",render);
 $("today").addEventListener("click",function(){$("d").value=iso(new Date());render()});
@@ -106,7 +154,7 @@ $("theme").addEventListener("click",function(){
   var r=document.documentElement,dark=r.getAttribute("data-theme")?r.getAttribute("data-theme")==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
   r.setAttribute("data-theme",dark?"light":"dark");
 });
-render();
+fillCats();render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 })();
 </script>
