@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>দৈনিক খরচের খাতা</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b8322a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f8fb;--ink:#1b2a41;--rule:#cfdaea;--red:#b8322a;--mute:#5d6b82;--card:#fff;--ok:#1f6f4a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#141b26;--ink:#e6ecf5;--rule:#2b3a52;--red:#ef7b72;--mute:#93a1b8;--card:#1b2433;--ok:#6fcf9f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#141b26;--ink:#e6ecf5;--rule:#2b3a52;--red:#ef7b72;--mute:#93a1b8;--card:#1b2433;--ok:#6fcf9f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 2px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 18px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+button{cursor:pointer}
+.add{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.sum div{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.sum small{color:var(--mute);display:block}
+.sum b{font-size:1.5rem}
+form{display:grid;grid-template-columns:1fr 130px;gap:8px;margin-bottom:8px}
+form .full{grid-column:1/-1}
+.book{background:var(--card);border:1px solid var(--rule);border-left:3px double var(--red);border-radius:6px;margin-top:16px;
+background-image:repeating-linear-gradient(transparent 0 43px,var(--rule) 43px 44px)}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;min-height:44px;padding:0 12px 0 16px}
+.row .c{color:var(--mute);font-size:.85rem}
+.row .a{font-weight:600;text-align:right}
+.row button{border:0;background:none;color:var(--mute);padding:4px 8px}
+.empty{padding:11px 16px;color:var(--mute)}
+.tot{display:flex;justify-content:space-between;padding:10px 16px;border-top:2px solid var(--ink);font-weight:700;background:var(--card)}
+h2{font-size:1.05rem;margin:22px 0 6px}
+.cat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--rule)}
+#theme{margin-left:auto}
+</style>
+</head>
+<body>
+<main>
+<div class="bar"><div><h1>দৈনিক খরচের খাতা</h1><p class="sub">রোজ কী কী খরচ হলো, এখানে লিখে রাখুন।</p></div><button id="theme" type="button" aria-label="থিম বদলান">◐</button></div>
+
+<div class="bar"><label for="d">তারিখ</label><input type="date" id="d"><button type="button" id="today">আজ</button></div>
+
+<div class="sum"><div><small>এই দিনের খরচ</small><b id="sd">৳0</b></div><div><small>এই মাসের মোট খরচ</small><b id="sm">৳0</b></div></div>
+
+<form id="f">
+<input class="full" id="desc" placeholder="কীসের খরচ? (যেমন: বাজার, রিকশা ভাড়া)" required maxlength="80" aria-label="বিবরণ">
+<select id="cat" aria-label="ধরন"><option>বাজার</option><option>যাতায়াত</option><option>খাবার</option><option>বিল</option><option>চিকিৎসা</option><option>শিক্ষা</option><option>অন্যান্য</option></select>
+<input id="amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="টাকা" required aria-label="টাকার পরিমাণ">
+<button class="add full" type="submit">খাতায় লিখুন</button>
+</form>
+
+<div class="book" id="book"></div>
+
+<h2>এই মাসের হিসাব, ধরন অনুযায়ী</h2>
+<div id="cats"></div>
+</main>
+<script>
+(function(){
+var KEY="doinik-khata-v1",data=[];
+try{data=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){data=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function iso(d){var z=d.getTimezoneOffset()*60000;return new Date(d-z).toISOString().slice(0,10)}
+function fmt(n){return "৳"+(Math.round(n*100)/100).toLocaleString("bn-BD")}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+$("d").value=iso(new Date());
+function render(){
+  var day=$("d").value,mon=day.slice(0,7);
+  var rows=data.filter(function(x){return x.date===day});
+  var dt=rows.reduce(function(s,x){return s+x.amt},0);
+  var mrows=data.filter(function(x){return x.date.slice(0,7)===mon});
+  var mt=mrows.reduce(function(s,x){return s+x.amt},0);
+  $("sd").textContent=fmt(dt);$("sm").textContent=fmt(mt);
+  var h="";
+  if(!rows.length)h='<div class="empty">এই দিনে এখনও কিছু লেখা হয়নি। ওপরের ঘরে প্রথম খরচটি লিখুন।</div>';
+  rows.forEach(function(x){h+='<div class="row"><span>'+esc(x.desc)+' <span class="c">'+esc(x.cat)+'</span></span><span class="a">'+fmt(x.amt)+'</span><button type="button" data-id="'+x.id+'" aria-label="মুছুন">✕</button></div>'});
+  h+='<div class="tot"><span>দিনের মোট</span><span>'+fmt(dt)+'</span></div>';
+  $("book").innerHTML=h;
+  var by={};mrows.forEach(function(x){by[x.cat]=(by[x.cat]||0)+x.amt});
+  var c="";Object.keys(by).sort(function(a,b){return by[b]-by[a]}).forEach(function(k){c+='<div class="cat"><span>'+esc(k)+'</span><b>'+fmt(by[k])+'</b></div>'});
+  $("cats").innerHTML=c||'<div class="empty" style="padding-left:0">এই মাসে এখনও কোনো খরচ নেই।</div>';
+}
+$("f").addEventListener("submit",function(e){
+  e.preventDefault();
+  var a=parseFloat($("amt").value);if(!(a>=0))return;
+  data.push({id:Date.now()+Math.random().toString(36).slice(2,6),date:$("d").value,desc:$("desc").value.trim(),cat:$("cat").value,amt:a});
+  save();$("desc").value="";$("amt").value="";$("desc").focus();render();
+});
+$("book").addEventListener("click",function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute("data-id");if(!id)return;
+  data=data.filter(function(x){return x.id!==id});save();render();
+});
+$("d").addEventListener("change",render);
+$("today").addEventListener("click",function(){$("d").value=iso(new Date());render()});
+$("theme").addEventListener("click",function(){
+  var r=document.documentElement,dark=r.getAttribute("data-theme")?r.getAttribute("data-theme")==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+  r.setAttribute("data-theme",dark?"light":"dark");
+});
+render();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+})();
+</script>
+</body>
+</html>
